@@ -7,9 +7,7 @@
 
     /// Roadmap 0020 slice 2: filters made through Abysm, keys checked against the filter's own list, a backdrop layer that does no
     /// filter work for an unchanged recipe, and nothing private at all when the host turns private API off.
-    /// Serializes every macOS blur backdrop suite that toggles the process-wide `PrivateAPIPolicy.isEnabled` flag
-    /// so concurrent test suites cannot observe `isEnabled == false` while another test checks the backdrop path.
-    @MainActor @Suite("Blur backdrop", .serialized) enum BlurBackdropSuite {
+    extension BlurBackdropSuite {
         @MainActor @Suite("Blur backdrop layer", .serialized) struct BlurBackdropLayerTests {
             private let edge = BlurMask.edge(.top, solid: 38, fade: 38)
 
@@ -41,7 +39,9 @@
                 recipe.captureScale = 0.5
                 #expect(backdrop.apply(recipe))
                 let filters = try #require(backdrop.layer.filters as? [NSObject])
-                #expect(filters.count == 3)
+                // sdrNormalize, where the OS has it, then the blur and the saturation.
+                let normalizes = BlurFilterFactory.make(BlurFilterSpec(type: "sdrNormalize", values: [])) != nil
+                #expect(filters.count == (normalizes ? 3 : 2))
                 #expect((try RuntimeObject(backdrop.layer).value(forKey: "scale") as? NSNumber)?.doubleValue == 0.5)
             }
 

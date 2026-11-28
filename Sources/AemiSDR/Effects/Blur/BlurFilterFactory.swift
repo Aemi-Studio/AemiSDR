@@ -83,11 +83,16 @@ enum BlurFilterFactory {
     }
 
     /// The filters of a recipe, in order; nil when any of them could not be made (the caller then falls back as a whole).
+    /// The dynamic range brought into SDR is a refinement: an OS without `sdrNormalize` blurs without it, rather than
+    /// losing the backdrop (it is listed on macOS 27.2 and iOS 27.2; older systems were not probed).
     static func filters(for recipe: BlurRecipe) -> [NSObject]? {
         var made: [NSObject] = []
         for spec in BlurFilterPlan.filters(for: recipe) {
-            guard let filter = make(spec) else { return nil }
-            made.append(filter)
+            if let filter = make(spec) {
+                made.append(filter)
+            } else if spec.type != _InternedKeys.dynamicRangeFilterID {
+                return nil
+            }
         }
         return made
     }
