@@ -40,3 +40,9 @@ a `CABackdropLayer` with `variableBlur` and a mask blurs a live web page under i
   - **Coarser capture for wide blurs.** `BlurRecipe.adaptiveCaptureScale(radius:)` follows the system's materials: full up to
     8 points, then 4 points of blur a captured pixel, down to an eighth (radius 30 at 0.125 in the system's).
   - Not on by default: each consumer turns it on after comparing pixels and measuring.
+- Measured 2026-11-28 (Apple M3, macOS 27.2.1; `powermetrics` GPU residency and power, three rounds of 10 s, a pattern
+  sliding under the blurs in a 1200×800 window). The noise is about ±2 points of residency: a window with no blur read
+  1.3 to 4.7%. Six bar-sized blurs (radius 24) read 4.0, 8.9 and 3.4% on their own captures, and 3.0, 2.9 and 2.5%
+  sharing the window's. They were lower in every round, which supports `sharesWindowCapture`. One window-sized blur read
+  about 2% at full capture and adaptive alike (radius 30: 2.0/2.0/6.6% against 2.2/2.1/2.0%; radius 80 mixed): no win
+  measurable at this size. It is kept for the system's materials' rule and costs no visible change.

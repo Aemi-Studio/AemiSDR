@@ -40,3 +40,10 @@ whether anything comes; and the setup that works on macOS works on iOS.
 - An occluded window is not drawn, so it reports nothing; that is the right answer for text no one sees.
 - A package's tests on iOS have no window scene, so nothing they draw is drawn: the live check on iOS is
   `Examples/LumaCheck`, whose tests run in an app.
+
+## Cost
+
+Measured 2026-11-28 (Apple M3, macOS 27.2.1, `powermetrics`, a pattern sliding under the readers, noise about ±2
+points). One reader is indistinguishable from none (GPU residency 2.2 and 1.2%). In the two clean rounds, 8 readers read
+3.1 and 1.9%, and 32 read 3.5 and 3.0%: about a point for 32 readers. A third round was taken over by another process
+(about 440 mW from its middle on). One reader for a surface is the intended use.
