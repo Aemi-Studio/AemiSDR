@@ -25,12 +25,12 @@ private let package = Package(
         // developer tested, and moving the pin is a reviewed commit. CI resolves; it never updates (ADR-0004).
         .package(
             url: "https://github.com/Aemi-Studio/aemi.git",
-            revision: "8633e6352822d15fc11e46b69da6a76adee72f31"
+            revision: "7aca98cb8cccc833cbfd19f0fee50d29c69df163"
         ),
         // Typed, verified private-API access (docs/adr/0002), published independently of InternedStrings.
         .package(
             url: "https://github.com/g-cqd/Abysm.git",
-            revision: "9dab0cb3d6376daacb414819ac9087f13ccf23b8"
+            revision: "8f836bc59e98def9e563c18f656efdacc2f3e386"
         ),
     ],
     targets: [
