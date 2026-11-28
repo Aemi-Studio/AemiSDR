@@ -1,4 +1,5 @@
 #if os(macOS)
+    import Abysm
     import AppKit
     import Testing
 
@@ -37,6 +38,39 @@
                 view.applyPending()
                 #expect(view.mode == .material)
                 #expect(view.subviews.compactMap { $0 as? NSVisualEffectView }.first?.maskImage != nil)
+            }
+
+            @Test func `within the window by default, behind it when asked; the window's capture shared when asked`()
+                throws
+            {
+                let view = BlurBackdropNSView(frame: CGRect(x: 0, y: 0, width: 200, height: 76))
+                view.recipe = .uniform(radius: 30)
+                view.applyPending()
+                let within = try #require(view.layer?.sublayers?.first)
+                #expect((try RuntimeObject(within).value(forKey: "windowServerAware") as? NSNumber)?.boolValue == false)
+                view.behindWindow = true
+                view.applyPending()
+                let behind = try #require(view.layer?.sublayers?.first)
+                #expect((try RuntimeObject(behind).value(forKey: "windowServerAware") as? NSNumber)?.boolValue == true)
+                #expect(view.captureGroup == nil, "out of a window, its own capture")
+                let window = NSWindow(
+                    contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: true)
+                window.contentView?.addSubview(view)
+                #expect(view.captureGroup == nil, "not shared until asked")
+                view.sharesWindowCapture = true
+                #expect(view.captureGroup == "AemiSDR.window.\(window.windowNumber)")
+                #expect(try RuntimeObject(behind).value(forKey: "groupName") as? String == view.captureGroup)
+                view.groupName = "bars"
+                #expect(try RuntimeObject(behind).value(forKey: "groupName") as? String == "bars", "a name wins")
+            }
+
+            @Test func `backdrops AppKit made are kept within the window, each one under the layer`() throws {
+                let blur = try #require(BlurBackdropLayer.make(behindWindow: true))
+                let root = CALayer()
+                root.addSublayer(blur.layer)
+                BackdropLayers.keepWithinWindow(in: root)
+                #expect(
+                    (try RuntimeObject(blur.layer).value(forKey: "windowServerAware") as? NSNumber)?.boolValue == false)
             }
         }
     }

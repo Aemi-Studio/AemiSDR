@@ -12,7 +12,19 @@
             didSet { if recipe != oldValue { schedule() } }
         }
         /// Backdrops with the same group share one capture of what is under them.
-        public var groupName: String?
+        public var groupName: String? {
+            didSet { if groupName != oldValue { shareCapture() } }
+        }
+        /// With no `groupName`, share one capture with every other backdrop of the window that does too, as the system's
+        /// materials do (one group a window, probed: `backgroundGroup-%p`): what is under them is captured once a frame,
+        /// not once a backdrop. Backdrops that share a capture do not see each other, so only for ones that do not overlap.
+        public var sharesWindowCapture = false {
+            didSet { if sharesWindowCapture != oldValue { shareCapture() } }
+        }
+        /// Blurs what is behind the window (the desktop, other windows) rather than what is under it inside the window.
+        public var behindWindow = false {
+            didSet { if behindWindow != oldValue { schedule(rebuild: true) } }
+        }
 
         private(set) var mode: BlurBackdropMode?
         private var backdrop: BlurBackdropLayer?
@@ -41,6 +53,23 @@
         }
 
         override public func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+        override public func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            shareCapture()
+        }
+
+        /// The capture's group: the one named, the window's when it shares the window's, else its own.
+        var captureGroup: String? {
+            if let groupName { return groupName }
+            // `window` is AppKit's unowned(unsafe) reference: read once, on the main actor, while the view is in it.
+            guard sharesWindowCapture, let window = unsafe window else { return nil }
+            return "AemiSDR.window.\(window.windowNumber)"
+        }
+
+        private func shareCapture() {
+            if let group = captureGroup { backdrop?.share(group) }
+        }
 
         override public func layout() {
             super.layout()
@@ -90,7 +119,8 @@
             material?.removeFromSuperview()
             material = nil
             layer?.backgroundColor = nil
-            let made = reduceTransparency ? nil : BlurBackdropLayer.make(groupName: groupName)
+            let made =
+                reduceTransparency ? nil : BlurBackdropLayer.make(groupName: captureGroup, behindWindow: behindWindow)
             mode = BlurBackdropMode.choose(reduceTransparency: reduceTransparency, backdropAvailable: made != nil)
             switch mode {
             case .backdrop:
@@ -107,8 +137,8 @@
         /// fallback fades too.
         private func installMaterial(for recipe: BlurRecipe) {
             let view = material ?? NSVisualEffectView(frame: bounds)
-            view.blendingMode = .withinWindow
-            view.material = .headerView
+            view.blendingMode = behindWindow ? .behindWindow : .withinWindow
+            view.material = behindWindow ? .underWindowBackground : .headerView
             view.state = .followsWindowActiveState
             if case .variable(let mask) = recipe.shape, let image = BlurMaskImages.image(for: mask) {
                 view.maskImage = NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height))

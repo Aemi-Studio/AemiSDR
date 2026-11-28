@@ -27,6 +27,21 @@ public struct BlurRecipe: Sendable, Equatable {
         self.radius = radius
     }
 
+    /// The capture scale the system's materials use for a radius this large (probed, macOS 27.2: radius 30 at 0.125, about four
+    /// points of blur a captured pixel): full for small radii, where a coarser capture shows, down to an eighth. A blur
+    /// this wide hides the coarser capture; it costs a fraction of the pixels.
+    public static func adaptiveCaptureScale(radius: Double) -> Double {
+        guard radius.isFinite, radius > 8 else { return 1 }
+        return min(1, max(0.125, 4 / radius))
+    }
+
+    /// The same, captured at `adaptiveCaptureScale(radius:)`.
+    public func capturedAdaptively() -> Self {
+        var recipe = self
+        recipe.captureScale = Self.adaptiveCaptureScale(radius: radius)
+        return recipe
+    }
+
     public static func uniform(radius: Double) -> Self { Self(shape: .uniform, radius: radius) }
     public static func variable(radius: Double, mask: BlurMask) -> Self { Self(shape: .variable(mask), radius: radius) }
 }

@@ -119,5 +119,7 @@ package enum _InternedKeys {
     #if os(macOS)
         @Interned static var backdropLayerRef = "_backdropLayer"
         @Interned static var backdropLayerClassName = "CABackdropLayer"
+        /// Read to leave a layer as it is when it already samples within its window (`BackdropLayers`).
+        @Interned static var samplesBehindWindowKey = "windowServerAware"
     #endif
 }

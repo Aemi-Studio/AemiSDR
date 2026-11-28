@@ -13,16 +13,20 @@
     public struct BlurBackdropView: NSViewRepresentable {
         private let recipe: BlurRecipe
         private let groupName: String?
+        private let sharesWindowCapture: Bool
 
         /// `groupName`: backdrops with the same name share one capture (cheaper when several sit over the same content).
-        public init(_ recipe: BlurRecipe, groupName: String? = nil) {
+        /// `sharesWindowCapture`: with no name, share the window's (`BlurBackdropNSView.sharesWindowCapture`).
+        public init(_ recipe: BlurRecipe, groupName: String? = nil, sharesWindowCapture: Bool = false) {
             self.recipe = recipe
             self.groupName = groupName
+            self.sharesWindowCapture = sharesWindowCapture
         }
 
         public func makeNSView(context: Context) -> BlurBackdropNSView {
             let view = BlurBackdropNSView(frame: .zero)
             view.groupName = groupName
+            view.sharesWindowCapture = sharesWindowCapture
             view.recipe = recipe
             return view
         }

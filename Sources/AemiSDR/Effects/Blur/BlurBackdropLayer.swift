@@ -12,14 +12,27 @@ final class BlurBackdropLayer {
     /// Test seam: how many times the filter list was assigned.
     private(set) var filterAssignmentCount = 0
 
-    private init(layer: CALayer, setScale: @escaping (CALayer, Double) throws(RuntimeError) -> Void) {
+    private let setGroupName: (CALayer, String) throws(RuntimeError) -> Void
+
+    private init(
+        layer: CALayer,
+        setScale: @escaping (CALayer, Double) throws(RuntimeError) -> Void,
+        setGroupName: @escaping (CALayer, String) throws(RuntimeError) -> Void
+    ) {
         self.layer = layer
         self.setScale = setScale
+        self.setGroupName = setGroupName
+    }
+
+    /// Names the capture this layer shares: backdrops with the same name in a window capture what is under them once.
+    func share(_ groupName: String) {
+        try? setGroupName(layer, groupName)
     }
 
     /// A backdrop layer, or nil when private API is off or the class or its setters do not resolve. Layers with the same
-    /// `groupName` share one capture of what is under them.
-    static func make(groupName: String? = nil) -> BlurBackdropLayer? {
+    /// `groupName` share one capture of what is under them. `behindWindow` (macOS): it blurs what is behind the window (the
+    /// desktop, other windows) rather than what is under it inside it.
+    static func make(groupName: String? = nil, behindWindow: Bool = false) -> BlurBackdropLayer? {
         guard let backdrop = BackdropLayerClass() else {
             _PrivateAPIDiagnostics.logOnce(
                 key: "blurBackdropLayer", "CABackdropLayer unavailable; blur falls back to the material.")
@@ -27,7 +40,9 @@ final class BlurBackdropLayer {
         }
         let layer = backdrop.type.init()
         if let groupName { try? backdrop.setGroupName(layer, groupName) }
-        return BlurBackdropLayer(layer: layer, setScale: backdrop.setScale)
+        // macOS only (iOS's layer has no such method); off, it samples only the window's own layers.
+        try? backdrop.flag(_InternedKeys.LumaFlag.windowServerAware)?(layer, behindWindow)
+        return BlurBackdropLayer(layer: layer, setScale: backdrop.setScale, setGroupName: backdrop.setGroupName)
     }
 
     /// Installs the recipe's filters; false when they could not be made (the caller falls back). Equal recipes do no work.

@@ -30,3 +30,13 @@ a `CABackdropLayer` with `variableBlur` and a mask blurs a live web page under i
 
 - One place to audit for private filter use on both platforms; the canary covers the new entries.
 - `BackdropBlurView` on macOS (tuning an `NSVisualEffectView`) stays: it blurs behind the window, a different effect.
+- Added 2026-11-28 (Sunset's own backdrop code moved here):
+  - **Behind the window.** `BlurBackdropNSView.behindWindow` (macOS) blurs what is behind the window, the desktop and other
+    windows (`windowServerAware`), with the same recipe; its fallback is the behind-window material.
+  - **Within the window.** `BackdropLayers.keepWithinWindow(in:)` makes the backdrops AppKit and SwiftUI made for their
+    materials sample only the window's own layers.
+  - **One capture a window.** `sharesWindowCapture` puts backdrops that do not name a group in the window's, as the system
+    does (one group a window, probed); backdrops that share a capture do not see each other.
+  - **Coarser capture for wide blurs.** `BlurRecipe.adaptiveCaptureScale(radius:)` follows the system's materials: full up to
+    8 points, then 4 points of blur a captured pixel, down to an eighth (radius 30 at 0.125 in the system's).
+  - Not on by default: each consumer turns it on after comparing pixels and measuring.

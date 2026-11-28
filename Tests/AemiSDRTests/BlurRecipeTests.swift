@@ -50,4 +50,14 @@ import Testing
         #expect(BlurFilterPlan.filters(for: .uniform(radius: .nan)).isEmpty)
         #expect(BlurFilterPlan.filters(for: .variable(radius: -1, mask: .edge(.top, solid: 1, fade: 1))).isEmpty)
     }
+
+    @Test func `a wide blur is captured coarser, as the system's materials: full up to 8, an eighth from 32`() {
+        #expect(BlurRecipe.adaptiveCaptureScale(radius: 4) == 1)
+        #expect(BlurRecipe.adaptiveCaptureScale(radius: 8) == 1)
+        #expect(BlurRecipe.adaptiveCaptureScale(radius: 16) == 0.25)
+        #expect(BlurRecipe.adaptiveCaptureScale(radius: 30) == 4.0 / 30)
+        #expect(BlurRecipe.adaptiveCaptureScale(radius: 100) == 0.125)
+        #expect(BlurRecipe.adaptiveCaptureScale(radius: .nan) == 1)
+        #expect(BlurRecipe.uniform(radius: 40).capturedAdaptively().captureScale == 0.125)
+    }
 }
