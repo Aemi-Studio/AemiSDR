@@ -32,3 +32,5 @@ __pycache__/
 *.profraw
 *.profdata
 .glass-ir/
+
+.build
