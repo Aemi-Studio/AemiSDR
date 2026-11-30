@@ -9,36 +9,42 @@ private let swiftSettings: [SwiftSetting] = [
 ]
 
 private let package = Package(
-    name: "AemiSDR",
+    name: "AemiFX",
     platforms: [
         .iOS(.v18),
         .macOS(.v15),
     ],
     products: [
         .library(
+            name: "AemiFX",
+            targets: ["AemiFX"]
+        ),
+        /// Deprecated compatibility product re-exporting `AemiFX`. Scheduled for removal after 2027-05-30.
+        .library(
             name: "AemiSDR",
             targets: ["AemiSDR"]
-        )
+        ),
     ],
     dependencies: [
-        // Pinned by revision, the ecosystem's mechanism (TerminalKit ADR-0005): a fresh clone resolves to the graph a
-        // developer tested, and moving the pin is a reviewed commit. CI resolves; it never updates (ADR-0004).
         .package(
-            url: "https://github.com/Aemi-Studio/aemi.git",
-            revision: "7aca98cb8cccc833cbfd19f0fee50d29c69df163"
+            url: "https://github.com/g-cqd/Aemi.git",
+            revision: "3086356640a9d5128a5fb460058c84c8ef1e7530"
         ),
-        // Typed, verified private-API access (docs/adr/0002), published independently of InternedStrings.
+        .package(
+            url: "https://github.com/g-cqd/Obfuscation.git",
+            revision: "753af44cd26fa07dfc83f2dfa781fb0ad2fd07f7"
+        ),
         .package(
             url: "https://github.com/g-cqd/Abysm.git",
-            revision: "8f836bc59e98def9e563c18f656efdacc2f3e386"
+            revision: "4c52bc7112d64a2ed43a59a5093600583771db16"
         ),
     ],
     targets: [
         // Main library target
         .target(
-            name: "AemiSDR",
+            name: "AemiFX",
             dependencies: [
-                .product(name: "InternedStrings", package: "aemi"),
+                .product(name: "Obfuscation", package: "Obfuscation"),
                 .product(name: "Abysm", package: "Abysm"),
             ],
             // The shader plugin compiles these into per-destination metallibs;
@@ -52,6 +58,13 @@ private let package = Package(
             plugins: [
                 .plugin(name: "MetalShaderBuildPlugin")
             ]
+        ),
+
+        // Deprecated compatibility shim re-exporting AemiFX until 2027-05-30.
+        .target(
+            name: "AemiSDR",
+            dependencies: ["AemiFX"],
+            swiftSettings: swiftSettings
         ),
 
         // Executable tool invoked by the shader plugin to run xcrun metal/metallib.
@@ -85,8 +98,8 @@ private let package = Package(
 
         // Tests
         .testTarget(
-            name: "AemiSDRTests",
-            dependencies: ["AemiSDR", .product(name: "AemiTestKit", package: "aemi")],
+            name: "AemiFXTests",
+            dependencies: ["AemiFX", "AemiSDR", .product(name: "AemiTestKit", package: "Aemi")],
             swiftSettings: swiftSettings
         ),
     ]

@@ -1,6 +1,6 @@
 ; id: snell-refraction
 ; claim: for light passing from air into any denser medium (eta = n1/n2 < 1) total internal reflection cannot occur, so the guard in snellDeviation never rejects an incidence angle, and the refracted direction is a unit vector
-; source: Sources/AemiSDR/Effects/LiquidLens/LiquidLensConfiguration.swift#snellDeviation sha256:d589d61a10e25f395acf32fbc649d0fd88c610fefd60f8e94d6555a5e770f864
+; source: Sources/AemiFX/Effects/LiquidLens/LiquidLensConfiguration.swift#snellDeviation sha256:d589d61a10e25f395acf32fbc649d0fd88c610fefd60f8e94d6555a5e770f864
 ; expect: unsat unsat unsat sat
 ;
 ; sin_t = eta * sin_i (Snell), cos_t = sqrt(1 - sin_t^2). snellDeviation returns 0 when |sin_t| >= 1.

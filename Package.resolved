@@ -1,20 +1,28 @@
 {
-  "originHash" : "e992909379d7581c411b047a39b1e3aae96d924f521b4fe2e750fff45e89e12e",
+  "originHash" : "37e42cce665da1b49b85dc73ef6725026f4892ea8101d17a08a63712a9d6455b",
   "pins" : [
     {
       "identity" : "abysm",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/Abysm.git",
       "state" : {
-        "revision" : "8f836bc59e98def9e563c18f656efdacc2f3e386"
+        "revision" : "4c52bc7112d64a2ed43a59a5093600583771db16"
       }
     },
     {
       "identity" : "aemi",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/Aemi-Studio/aemi.git",
+      "location" : "https://github.com/g-cqd/Aemi.git",
       "state" : {
-        "revision" : "7aca98cb8cccc833cbfd19f0fee50d29c69df163"
+        "revision" : "3086356640a9d5128a5fb460058c84c8ef1e7530"
+      }
+    },
+    {
+      "identity" : "obfuscation",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/g-cqd/Obfuscation.git",
+      "state" : {
+        "revision" : "753af44cd26fa07dfc83f2dfa781fb0ad2fd07f7"
       }
     },
     {
@@ -42,15 +50,6 @@
       "state" : {
         "revision" : "b0b1963823fe828065ef49c09c8c9489f43cf7be",
         "version" : "5.2.0"
-      }
-    },
-    {
-      "identity" : "swift-log",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/apple/swift-log.git",
-      "state" : {
-        "revision" : "c7413d967b97aae67c46452bf7645bdb7b200e8e",
-        "version" : "1.17.2"
       }
     },
     {

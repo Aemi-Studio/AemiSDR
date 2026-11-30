@@ -1,6 +1,6 @@
 ; id: schlick-fresnel
 ; claim: the Schlick transmission 1 - (F0 + (1 - F0)(1 - cos)^5) stays in [0, 1 - F0] so its clamp never changes it, is non-decreasing in cos, and equals 1 - F0 at normal incidence
-; source: Sources/AemiSDR/Shaders/LiquidLens.metal#fresnelSchlickTransmission sha256:5decc29ce79e9bc3dd5787deb2e36de98d632955612f739d345de005d8ef7d68
+; source: Sources/AemiFX/Shaders/LiquidLens.metal#fresnelSchlickTransmission sha256:5decc29ce79e9bc3dd5787deb2e36de98d632955612f739d345de005d8ef7d68
 ; expect: unsat unsat unsat unsat unsat unsat sat
 ;
 ; x = 1 - cos is unrolled to x*x*x*x*x exactly as the shader does. Real-number model: the shader runs this in half

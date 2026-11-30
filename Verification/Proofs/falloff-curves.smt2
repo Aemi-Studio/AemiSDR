@@ -1,6 +1,6 @@
 ; id: falloff-curves
 ; claim: each of the six falloff polynomials maps [0,1] into [0,1], is non-decreasing, and fixes 0 and 1
-; source: Sources/AemiSDR/Shaders/LiquidLens.metal#applyFalloff sha256:a2fc22058f58ddcffed1e3147bb5fbc3c7bcbde2d3073883dd5205200f4b8ce8
+; source: Sources/AemiFX/Shaders/LiquidLens.metal#applyFalloff sha256:a2fc22058f58ddcffed1e3147bb5fbc3c7bcbde2d3073883dd5205200f4b8ce8
 ; expect: unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat
 ;
 ; applyFalloff clamps t to [0,1] first, so the domain of every polynomial here is [0,1]. Real-number model: this

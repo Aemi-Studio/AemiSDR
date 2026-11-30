@@ -1,7 +1,7 @@
 ; id: sellmeier-dispersion
 ; claim: every term of the Sellmeier index decreases with wavelength on either side of its resonance, no material has a resonance inside the visible band (380-780 nm), each material's typed-in coefficients give n(blue) > n(green) > n(red) > n_air and the published index at 546.1 nm
-; source: Sources/AemiSDR/Effects/LiquidLens/LiquidLensConfiguration.swift#sellmeierCoefficients sha256:836f11e7c5ff810777ed8cd845606516f7d05b1331d8571a93bf311c19024d4a
-; source: Sources/AemiSDR/Effects/LiquidLens/LiquidLensConfiguration.swift#sellmeierIndex sha256:ff141f8e7f900e6fff0daabbfd00ee8eea09807ddcc9105edcf222699536c562
+; source: Sources/AemiFX/Effects/LiquidLens/LiquidLensConfiguration.swift#sellmeierCoefficients sha256:836f11e7c5ff810777ed8cd845606516f7d05b1331d8571a93bf311c19024d4a
+; source: Sources/AemiFX/Effects/LiquidLens/LiquidLensConfiguration.swift#sellmeierIndex sha256:ff141f8e7f900e6fff0daabbfd00ee8eea09807ddcc9105edcf222699536c562
 ; expect: unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat
 ;
 ; n^2(l) = 1 + sum_i B_i l^2 / (l^2 - C_i), with l in micrometres, C_i = resonance wavelength squared.

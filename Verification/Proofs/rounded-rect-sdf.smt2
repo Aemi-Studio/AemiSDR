@@ -1,10 +1,10 @@
 ; id: rounded-rect-sdf
 ; claim: the rounded-rectangle signed distance has the right sign, is -min(a,b) at the centre, and the masks built on it fully cover every pixel outside the shape and the outermost pixel row (the corner wedges, out to the pointy corners)
-; source: Sources/AemiSDR/Shaders/LiquidLens.metal#sdRoundedRect sha256:bd31081b775445acceb79ada05691b1a66fcc7e8c689f16d5d1c41221caafbb2
-; source: Sources/AemiSDR/Shaders/AemiSDR.ci.metal#rounded_rect_sdf sha256:5bf235d49ef04dc20ad83dbb58a4d842ff44605e802cb088fc2172a0fdbc7a4f
-; source: Sources/AemiSDR/Shaders/AemiSDR.ci.metal#distance_to_alpha sha256:ac4dd5bd27f5ae92f7de75accf46bc7ac4031e2bdf144637efac8afb59ef1177
-; source: Sources/AemiSDR/Shaders/AemiSDR.ci.metal#roundedRectAlphaMask sha256:c448d820d46c011799d0c7a70ea43ad36fada09c413434581fad19953c0fa5ad
-; source: Sources/AemiSDR/Shaders/AemiSDR.ci.metal#roundedRectEaseAlphaMask sha256:d77225b800a840a572fc5f5d2ae424a2916f5caeaeb037decfe3722a6bfa0efe
+; source: Sources/AemiFX/Shaders/LiquidLens.metal#sdRoundedRect sha256:bd31081b775445acceb79ada05691b1a66fcc7e8c689f16d5d1c41221caafbb2
+; source: Sources/AemiFX/Shaders/AemiSDR.ci.metal#rounded_rect_sdf sha256:5bf235d49ef04dc20ad83dbb58a4d842ff44605e802cb088fc2172a0fdbc7a4f
+; source: Sources/AemiFX/Shaders/AemiSDR.ci.metal#distance_to_alpha sha256:ac4dd5bd27f5ae92f7de75accf46bc7ac4031e2bdf144637efac8afb59ef1177
+; source: Sources/AemiFX/Shaders/AemiSDR.ci.metal#roundedRectAlphaMask sha256:c448d820d46c011799d0c7a70ea43ad36fada09c413434581fad19953c0fa5ad
+; source: Sources/AemiFX/Shaders/AemiSDR.ci.metal#roundedRectEaseAlphaMask sha256:d77225b800a840a572fc5f5d2ae424a2916f5caeaeb037decfe3722a6bfa0efe
 ; expect: unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat
 ;
 ; Model: (a,b) are the half sizes, R the requested radius, r = clamp(R, 0, min(a,b)) exactly as the shader does,

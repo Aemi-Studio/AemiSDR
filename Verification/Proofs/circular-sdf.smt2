@@ -1,7 +1,7 @@
 ; id: circular-sdf
 ; claim: fixed-common-shape circular rounded box is globally 1-Lipschitz over real points
-; source: Sources/AemiSDR/Shaders/LiquidLens.metal#sdRoundedRect sha256:bd31081b775445acceb79ada05691b1a66fcc7e8c689f16d5d1c41221caafbb2
-; source: Sources/AemiSDR/Shaders/AemiSDR.ci.metal#rounded_rect_sdf sha256:5bf235d49ef04dc20ad83dbb58a4d842ff44605e802cb088fc2172a0fdbc7a4f
+; source: Sources/AemiFX/Shaders/LiquidLens.metal#sdRoundedRect sha256:bd31081b775445acceb79ada05691b1a66fcc7e8c689f16d5d1c41221caafbb2
+; source: Sources/AemiFX/Shaders/AemiSDR.ci.metal#rounded_rect_sdf sha256:5bf235d49ef04dc20ad83dbb58a4d842ff44605e802cb088fc2172a0fdbc7a4f
 ; expect: unsat unsat unsat unsat sat unsat sat unsat sat unsat sat unsat sat unsat sat unsat sat unsat sat unsat sat unsat sat unsat sat unsat sat unsat sat unsat sat unsat sat unsat sat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat
 ; query: absolute-contraction
 (set-option :timeout 10000)
