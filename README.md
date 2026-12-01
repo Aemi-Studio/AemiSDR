@@ -59,7 +59,7 @@ Add the package in Xcode (`File` → `Add Package Dependencies…`) using the re
 
 ```swift
 .dependencies = [
-    .package(url: "https://github.com/Aemi-Studio/AemiSDR.git", branch: "main")
+    .package(url: "https://github.com/g-cqd/AemiFX.git", branch: "main")
 ]
 ```
 

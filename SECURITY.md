@@ -14,7 +14,7 @@ Security fixes are released on the latest version on `main`.
 
 ## Reporting a Vulnerability
 
-Report security issues privately through [GitHub Security Advisories](https://github.com/Aemi-Studio/AemiSDR/security/advisories/new).
+Report security issues privately through [GitHub Security Advisories](https://github.com/g-cqd/AemiFX/security/advisories/new).
 
 ## Response targets (best-effort, solo maintainer)
 
