@@ -20,6 +20,7 @@
 
             @Test func `a recipe given is not applied in the same turn, and is applied by the next`() {
                 let view = BlurBackdropNSView(frame: CGRect(x: 0, y: 0, width: 200, height: 76))
+                view.reduceTransparencyOverride = false
                 view.recipe = .variable(radius: 24, mask: .edge(.top, solid: 38, fade: 38))
                 #expect(view.filterAssignmentCount == 0)
                 view.applyPending()
@@ -34,6 +35,7 @@
                 defer { PrivateAPIPolicy.isEnabled = was }
                 PrivateAPIPolicy.isEnabled = false
                 let view = BlurBackdropNSView(frame: CGRect(x: 0, y: 0, width: 200, height: 76))
+                view.reduceTransparencyOverride = false
                 view.recipe = .variable(radius: 24, mask: .edge(.top, solid: 38, fade: 38))
                 view.applyPending()
                 #expect(view.mode == .material)
@@ -44,6 +46,7 @@
                 throws
             {
                 let view = BlurBackdropNSView(frame: CGRect(x: 0, y: 0, width: 200, height: 76))
+                view.reduceTransparencyOverride = false
                 view.recipe = .uniform(radius: 30)
                 view.applyPending()
                 let within = try #require(view.layer?.sublayers?.first)

@@ -84,6 +84,9 @@
         }
 
         private var rebuildPending = false
+        /// Test hook: when non-nil, overrides `NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency`
+        /// so tests are deterministic on headless CI runners where Reduce Transparency may be enabled.
+        var reduceTransparencyOverride: Bool?
 
         private func schedule(rebuild: Bool = false) {
             rebuildPending = rebuildPending || rebuild
@@ -95,7 +98,7 @@
         /// Applies the latest recipe now. Called on the turn after it was given (and by tests).
         func applyPending() {
             scheduled = false
-            let reduce = NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
+            let reduce = reduceTransparencyOverride ?? NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
             if rebuildPending || mode == nil || (mode == .opaque) != reduce {
                 rebuild(reduceTransparency: reduce)
             }

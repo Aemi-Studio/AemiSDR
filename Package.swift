@@ -36,7 +36,7 @@ private let package = Package(
         ),
         .package(
             url: "https://github.com/g-cqd/Abysm.git",
-            revision: "79df8889228c6c0951cb9379b0a560b6ae7eb75f"
+            revision: "dd3931bd6b23a86913dd8aec58c6789c9de08bfc"
         ),
     ],
     targets: [
