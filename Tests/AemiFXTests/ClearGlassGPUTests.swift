@@ -830,5 +830,43 @@
             }
             #expect(worst <= 2.0, "the blurred step differs from the weighted sum by \(worst)/255")
         }
+
+        @Test func `dualKawase pyramid blur preserves uniform field and smooths high-frequency checkerboard`() throws {
+            let side = 128
+            // 1. Uniform colour energy conservation
+            var uniform = [UInt8](repeating: 255, count: side * side * 4)
+            for i in 0..<(side * side) {
+                uniform[i * 4] = 80
+                uniform[i * 4 + 1] = 140
+                uniform[i * 4 + 2] = 200
+            }
+            let kawaseBlur = ClearGlassBlur(components: [.init(radius: 8, weight: 1)], strategy: .dualKawase)
+            let outUniform = try render(
+                source: uniform, sourceSize: (side, side), view: (side, side),
+                configuration: quiet(blur: kawaseBlur)
+            )
+            let center = (side / 2 * side + side / 2) * 4
+            #expect(abs(Int(outUniform[center]) - 80) <= 2)
+            #expect(abs(Int(outUniform[center + 1]) - 140) <= 2)
+            #expect(abs(Int(outUniform[center + 2]) - 200) <= 2)
+
+            // 2. High-frequency 2x2 checkerboard converges toward mid-grey ~128 under Dual Kawase
+            var checker = [UInt8](repeating: 255, count: side * side * 4)
+            for y in 0..<side {
+                for x in 0..<side {
+                    let v: UInt8 = ((x / 2 + y / 2) & 1) == 0 ? 255 : 0
+                    let idx = (y * side + x) * 4
+                    checker[idx] = v
+                    checker[idx + 1] = v
+                    checker[idx + 2] = v
+                }
+            }
+            let outChecker = try render(
+                source: checker, sourceSize: (side, side), view: (side, side),
+                configuration: quiet(blur: kawaseBlur)
+            )
+            let mid = Int(outChecker[center + 2])
+            #expect((105...150).contains(mid), "expected Dual Kawase checkerboard to average near 128, got \(mid)")
+        }
     }
 #endif

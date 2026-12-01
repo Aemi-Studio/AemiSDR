@@ -54,17 +54,32 @@ public struct ClearGlassBlur: Equatable, Sendable {
         }
     }
 
+    /// How the glass computes its backdrop blur.
+    public enum Strategy: Equatable, Sendable {
+        /// Separable paired-tap Gaussian mixture in `half4` arithmetic (default; matches the native clear-glass oracle).
+        case gaussianMixture
+        /// Multi-level Dual Kawase pyramid blur (SIGGRAPH 2015, 5-tap downsample + 8-tap upsample per level).
+        /// Constant fetch count per level independent of blur radius, ideal for wide frosted-glass radii.
+        case dualKawase
+    }
+
     /// The Gaussians, one to three; any beyond the third are ignored.
     public var components: [Component]
     /// Depth over which the weights move from their edge values to their inner values, in points. Zero: no ramp.
     public var rampDepth: CGFloat
     /// The shape of that move: 1 is smooth, larger holds the edge values longer.
     public var rampCurve: CGFloat
+    /// Which GPU blur algorithm to execute (`.gaussianMixture` by default for oracle-exact native parity).
+    public var strategy: Strategy
 
-    public init(components: [Component], rampDepth: CGFloat = 0, rampCurve: CGFloat = 1) {
+    public init(
+        components: [Component], rampDepth: CGFloat = 0, rampCurve: CGFloat = 1,
+        strategy: Strategy = .gaussianMixture
+    ) {
         self.components = components.isEmpty ? [Component(radius: 1, weight: 1)] : Array(components.prefix(3))
         self.rampDepth = rampDepth
         self.rampCurve = rampCurve
+        self.strategy = strategy
     }
 
     /// Public mutation must obey the same one-to-three component contract as construction.
@@ -73,15 +88,21 @@ public struct ClearGlassBlur: Equatable, Sendable {
     }
 
     /// Two Gaussians with a constant mix.
-    public init(coreRadius: CGFloat, haloRadius: CGFloat, coreWeight: CGFloat) {
-        self.init(components: [
-            Component(radius: coreRadius, weight: coreWeight), Component(radius: haloRadius, weight: 1 - coreWeight),
-        ])
+    public init(
+        coreRadius: CGFloat, haloRadius: CGFloat, coreWeight: CGFloat,
+        strategy: Strategy = .gaussianMixture
+    ) {
+        self.init(
+            components: [
+                Component(radius: coreRadius, weight: coreWeight),
+                Component(radius: haloRadius, weight: 1 - coreWeight),
+            ],
+            strategy: strategy)
     }
 
     /// A single Gaussian of standard deviation `radius` points.
-    public static func gaussian(_ radius: CGFloat) -> ClearGlassBlur {
-        ClearGlassBlur(components: [Component(radius: radius, weight: 1)])
+    public static func gaussian(_ radius: CGFloat, strategy: Strategy = .gaussianMixture) -> ClearGlassBlur {
+        ClearGlassBlur(components: [Component(radius: radius, weight: 1)], strategy: strategy)
     }
 
     /// The blur measured on native clear glass: a 21% core of 0.24 pt over a 79% halo of 1.41 pt.
@@ -380,7 +401,7 @@ extension ClearGlassConfiguration {
     extension ClearGlassConfiguration {
         /// The blur in pixels of a source drawn at `scale` pixels per point.
         func blurPlan(scale: CGFloat) -> BlurPlan {
-            BlurPlan(sigmas: blur.activeComponents.map { Float($0.radius * scale) })
+            BlurPlan(sigmas: blur.activeComponents.map { Float($0.radius * scale) }, strategy: blur.strategy)
         }
     }
 #endif

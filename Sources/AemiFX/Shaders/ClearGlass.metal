@@ -164,36 +164,70 @@ struct BlurUniforms {
 };
 
 struct BlurOut {
-    float4 a [[color(0)]];
-    float4 b [[color(1), function_constant(hasSecond)]];
-    float4 c [[color(2), function_constant(hasThird)]];
+    half4 a [[color(0)]];
+    half4 b [[color(1), function_constant(hasSecond)]];
+    half4 c [[color(2), function_constant(hasThird)]];
 };
 
-/// First pass: the horizontal Gaussian of every component.
+/// Dual Kawase downsample (SIGGRAPH 2015, Marius Bjørge): 5 bilinear taps on a half-resolution target.
+/// Gives an isotropic, alias-free wide-radius blur pyramid with constant 5+8=13 fetches per level regardless of sigma.
+fragment half4 clearGlassKawaseDownsample(
+    VertexOut in [[stage_in]], texture2d<half> source [[texture(0)]], constant float2 &targetSize [[buffer(0)]],
+    constant float2 &halfPixel [[buffer(1)]]
+) {
+    constexpr sampler smp(filter::linear, address::clamp_to_edge);
+    float2 uv = in.pixel / targetSize;
+    half4 sum = source.sample(smp, uv) * half(4.0h);
+    sum += source.sample(smp, uv - halfPixel);
+    sum += source.sample(smp, uv + halfPixel);
+    sum += source.sample(smp, uv + float2(halfPixel.x, -halfPixel.y));
+    sum += source.sample(smp, uv - float2(halfPixel.x, -halfPixel.y));
+    return sum * half(0.125h);
+}
+
+/// Dual Kawase upsample (SIGGRAPH 2015): 8 bilinear taps reconstructing the next higher resolution level.
+fragment half4 clearGlassKawaseUpsample(
+    VertexOut in [[stage_in]], texture2d<half> source [[texture(0)]], constant float2 &targetSize [[buffer(0)]],
+    constant float2 &halfPixel [[buffer(1)]]
+) {
+    constexpr sampler smp(filter::linear, address::clamp_to_edge);
+    float2 uv = in.pixel / targetSize;
+    half4 sum = source.sample(smp, uv + float2(-halfPixel.x * 2.0f, 0.0f));
+    sum += source.sample(smp, uv + float2(-halfPixel.x, halfPixel.y)) * half(2.0h);
+    sum += source.sample(smp, uv + float2(0.0f, halfPixel.y * 2.0f));
+    sum += source.sample(smp, uv + float2(halfPixel.x, halfPixel.y)) * half(2.0h);
+    sum += source.sample(smp, uv + float2(halfPixel.x * 2.0f, 0.0f));
+    sum += source.sample(smp, uv + float2(halfPixel.x, -halfPixel.y)) * half(2.0h);
+    sum += source.sample(smp, uv + float2(0.0f, -halfPixel.y * 2.0f));
+    sum += source.sample(smp, uv + float2(-halfPixel.x, -halfPixel.y)) * half(2.0h);
+    return sum * half(1.0h / 12.0h);
+}
+
+/// First pass: the horizontal Gaussian of every component in native Apple GPU `half4` arithmetic.
 fragment BlurOut clearGlassBlurHorizontal(
-    VertexOut in [[stage_in]], texture2d<float> source [[texture(0)]], constant float2 &viewSize [[buffer(0)]],
+    VertexOut in [[stage_in]], texture2d<half> source [[texture(0)]], constant float2 &viewSize [[buffer(0)]],
     constant BlurUniforms &u [[buffer(1)]], constant float2 *ka [[buffer(2)]], constant float2 *kb [[buffer(3)]],
     constant float2 *kc [[buffer(4)]]
 ) {
     constexpr sampler smp(filter::linear, address::clamp_to_edge);
     float2 uv = in.pixel / viewSize;
-    float4 centre = source.sample(smp, uv);
-    float4 sumA = centre * ka[0].y;
-    float4 sumB = hasSecond ? centre * kb[0].y : float4(0.0f);
-    float4 sumC = hasThird ? centre * kc[0].y : float4(0.0f);
+    half4 centre = source.sample(smp, uv);
+    half4 sumA = centre * half(ka[0].y);
+    half4 sumB = hasSecond ? centre * half(kb[0].y) : half4(0.0h);
+    half4 sumC = hasThird ? centre * half(kc[0].y) : half4(0.0h);
     int reach = max(u.tapsA, max(hasSecond ? u.tapsB : 0, hasThird ? u.tapsC : 0));
     for (int i = 1; i <= reach; i++) {
         if (i <= u.tapsA) {
             float2 offset = u.step * ka[i].x;
-            sumA += (source.sample(smp, uv + offset) + source.sample(smp, uv - offset)) * ka[i].y;
+            sumA += (source.sample(smp, uv + offset) + source.sample(smp, uv - offset)) * half(ka[i].y);
         }
         if (hasSecond && i <= u.tapsB) {
             float2 offset = u.step * kb[i].x;
-            sumB += (source.sample(smp, uv + offset) + source.sample(smp, uv - offset)) * kb[i].y;
+            sumB += (source.sample(smp, uv + offset) + source.sample(smp, uv - offset)) * half(kb[i].y);
         }
         if (hasThird && i <= u.tapsC) {
             float2 offset = u.step * kc[i].x;
-            sumC += (source.sample(smp, uv + offset) + source.sample(smp, uv - offset)) * kc[i].y;
+            sumC += (source.sample(smp, uv + offset) + source.sample(smp, uv - offset)) * half(kc[i].y);
         }
     }
     BlurOut out;
@@ -203,31 +237,31 @@ fragment BlurOut clearGlassBlurHorizontal(
     return out;
 }
 
-/// Second pass: the vertical Gaussian of every component's horizontal result.
+/// Second pass: the vertical Gaussian of every component's horizontal result in native `half4` arithmetic.
 fragment BlurOut clearGlassBlurVertical(
-    VertexOut in [[stage_in]], texture2d<float> horizontalA [[texture(0)]], texture2d<float> horizontalB [[texture(1)]],
-    texture2d<float> horizontalC [[texture(2)]], constant float2 &viewSize [[buffer(0)]],
+    VertexOut in [[stage_in]], texture2d<half> horizontalA [[texture(0)]], texture2d<half> horizontalB [[texture(1)]],
+    texture2d<half> horizontalC [[texture(2)]], constant float2 &viewSize [[buffer(0)]],
     constant BlurUniforms &u [[buffer(1)]], constant float2 *ka [[buffer(2)]], constant float2 *kb [[buffer(3)]],
     constant float2 *kc [[buffer(4)]]
 ) {
     constexpr sampler smp(filter::linear, address::clamp_to_edge);
     float2 uv = in.pixel / viewSize;
-    float4 sumA = horizontalA.sample(smp, uv) * ka[0].y;
-    float4 sumB = hasSecond ? horizontalB.sample(smp, uv) * kb[0].y : float4(0.0f);
-    float4 sumC = hasThird ? horizontalC.sample(smp, uv) * kc[0].y : float4(0.0f);
+    half4 sumA = horizontalA.sample(smp, uv) * half(ka[0].y);
+    half4 sumB = hasSecond ? horizontalB.sample(smp, uv) * half(kb[0].y) : half4(0.0h);
+    half4 sumC = hasThird ? horizontalC.sample(smp, uv) * half(kc[0].y) : half4(0.0h);
     int reach = max(u.tapsA, max(hasSecond ? u.tapsB : 0, hasThird ? u.tapsC : 0));
     for (int i = 1; i <= reach; i++) {
         if (i <= u.tapsA) {
             float2 offset = u.step * ka[i].x;
-            sumA += (horizontalA.sample(smp, uv + offset) + horizontalA.sample(smp, uv - offset)) * ka[i].y;
+            sumA += (horizontalA.sample(smp, uv + offset) + horizontalA.sample(smp, uv - offset)) * half(ka[i].y);
         }
         if (hasSecond && i <= u.tapsB) {
             float2 offset = u.step * kb[i].x;
-            sumB += (horizontalB.sample(smp, uv + offset) + horizontalB.sample(smp, uv - offset)) * kb[i].y;
+            sumB += (horizontalB.sample(smp, uv + offset) + horizontalB.sample(smp, uv - offset)) * half(kb[i].y);
         }
         if (hasThird && i <= u.tapsC) {
             float2 offset = u.step * kc[i].x;
-            sumC += (horizontalC.sample(smp, uv + offset) + horizontalC.sample(smp, uv - offset)) * kc[i].y;
+            sumC += (horizontalC.sample(smp, uv + offset) + horizontalC.sample(smp, uv - offset)) * half(kc[i].y);
         }
     }
     BlurOut out;
@@ -253,30 +287,30 @@ inline float3 shapeAt(float2 pixel, constant ClearGlassUniforms &u, texture2d<fl
     return roundedRectField(pixel - u.viewSize * 0.5f, u.halfSize, u.radii);
 }
 
-inline float srgbToLinear(float c) { return c <= 0.04045f ? c * (1.0f / 12.92f) : pow((c + 0.055f) * (1.0f / 1.055f), 2.4f); }
+inline half srgbToLinear(half c) { return c <= half(0.04045h) ? c * half(1.0h / 12.92h) : half(pow((float(c) + 0.055f) * (1.0f / 1.055f), 2.4f)); }
 
 /// The additive lift: strongest over black, fading with the linear luminance of the (blurred) backdrop behind it.
-inline float3 clearTone(float3 rgb, float lift, float falloff, float3 veil) {
-    float L = 0.2126f * srgbToLinear(rgb.r) + 0.7152f * srgbToLinear(rgb.g) + 0.0722f * srgbToLinear(rgb.b);
-    return saturate(rgb + lift * (1.0f - falloff * L) * veil);
+inline half3 clearTone(half3 rgb, half lift, half falloff, half3 veil) {
+    half L = half(0.2126h) * srgbToLinear(rgb.r) + half(0.7152h) * srgbToLinear(rgb.g) + half(0.0722h) * srgbToLinear(rgb.b);
+    return saturate(rgb + lift * (half(1.0h) - falloff * L) * veil);
 }
 
 /// The backdrop as the glass sees it: isotropic blur components mixed by this pixel's depth-dependent weights.
 /// Keep vertical convolution at integer texels: bilinear tap pairing and fractional displaced lookup do not commute.
-inline float3 lookThrough(
-    float2 sourcePixel, float2 sourceSize, float3 weights, texture2d<float> a, texture2d<float> b, texture2d<float> c
+inline half3 lookThrough(
+    float2 sourcePixel, float2 sourceSize, half3 weights, texture2d<half> a, texture2d<half> b, texture2d<half> c
 ) {
     constexpr sampler smp(filter::linear, address::clamp_to_edge);
     float2 uv = sourcePixel / sourceSize;
-    float3 sum = a.sample(smp, uv).rgb * weights.x;
+    half3 sum = a.sample(smp, uv).rgb * weights.x;
     if (hasSecond) sum += b.sample(smp, uv).rgb * weights.y;
     if (hasThird) sum += c.sample(smp, uv).rgb * weights.z;
     return sum;
 }
 
-fragment float4 clearGlassFragment(
-    VertexOut in [[stage_in]], texture2d<float> blurred [[texture(0)]], texture2d<float> original [[texture(1)]],
-    texture2d<float> field [[texture(2)]], texture2d<float> blurredB [[texture(3)]], texture2d<float> blurredC [[texture(4)]],
+fragment half4 clearGlassFragment(
+    VertexOut in [[stage_in]], texture2d<half> blurred [[texture(0)]], texture2d<half> original [[texture(1)]],
+    texture2d<float> field [[texture(2)]], texture2d<half> blurredB [[texture(3)]], texture2d<half> blurredC [[texture(4)]],
     constant ClearGlassUniforms &u [[buffer(1)]]
 ) {
     constexpr sampler smp(filter::linear, address::clamp_to_edge);
@@ -286,10 +320,10 @@ fragment float4 clearGlassFragment(
     float coverage = saturate(0.5f - d);
     // The ring outside the edge: native glass darkens what is just beyond it by a constant that falls off linearly.
     bool ring = u.outline > 0.0f && d > 0.0f && d < u.outlineReach + 1.0f;
-    if (coverage <= 0.0f && !ring) return float4(0.0f);
+    if (coverage <= 0.0f && !ring) return half4(0.0h);
 
     float2 sourcePixel = in.pixel + u.sourceOrigin;
-    float3 rgb = float3(0.0f);
+    half3 rgb = half3(0.0h);
     if (coverage > 0.0f) {
         float depth = max(-d, 0.0f);
         // Native AIR's inner refraction is a circular arc: A * (1 - sqrt(t * (2 - t))), t = clamp(depth / H).
@@ -306,37 +340,38 @@ fragment float4 clearGlassFragment(
         // How much of each blur component this depth takes: edge weights at the edge, inner weights past the ramp.
         float ramp = u.rampDepth > 0.0f ? pow(saturate(depth / u.rampDepth), max(u.rampCurve, 1.0e-3f)) : 1.0f;
         ramp = ramp * ramp * (3.0f - 2.0f * ramp);
-        float3 weights = mix(u.weightsEdge.xyz, u.weightsInner.xyz, ramp);
+        half3 weights = half3(mix(u.weightsEdge.xyz, u.weightsInner.xyz, ramp));
         float2 inward = -shape.yz;
-        float3 seen;
+        half3 seen;
         if (chromaticOn) {
             // Fringing: each channel looks through a slightly different pull.
-            seen = float3(
+            seen = half3(
                 lookThrough(sourcePixel + inward * (pull * (1.0f + u.chromatic)), u.sourceSize, weights, blurred, blurredB, blurredC).r,
                 lookThrough(sourcePixel + inward * pull, u.sourceSize, weights, blurred, blurredB, blurredC).g,
                 lookThrough(sourcePixel + inward * (pull * (1.0f - u.chromatic)), u.sourceSize, weights, blurred, blurredB, blurredC).b);
         } else {
             seen = lookThrough(sourcePixel + inward * pull, u.sourceSize, weights, blurred, blurredB, blurredC);
         }
-        rgb = clearTone(seen, u.lift, u.lumaFalloff, u.veilColor.rgb);
+        rgb = clearTone(seen, half(u.lift), half(u.lumaFalloff), half3(u.veilColor.rgb));
         // The light bouncing around the rim: native glass adds it where the edge faces up or down (n.y^2), not on the
         // vertical edges, and more over bright backdrops. A sharp spike at the edge plus a soft tail.
         float vertical = max(abs(shape.z), 1.0e-4f);
-        float light = u.lightEdge * exp(-depth / max(u.lightEdgeFalloff, 1.0e-3f)) * pow(vertical, u.lightEdgePower)
-            + u.lightTail * exp(-depth / max(u.lightTailFalloff, 1.0e-3f)) * pow(vertical, u.lightTailPower);
-        float luma = dot(rgb, float3(0.2126f, 0.7152f, 0.0722f));
-        rgb = saturate(rgb + light * (1.0f + u.lightGain * luma));
+        half light = half(
+            u.lightEdge * exp(-depth / max(u.lightEdgeFalloff, 1.0e-3f)) * pow(vertical, u.lightEdgePower)
+            + u.lightTail * exp(-depth / max(u.lightTailFalloff, 1.0e-3f)) * pow(vertical, u.lightTailPower));
+        half luma = dot(rgb, half3(0.2126h, 0.7152h, 0.0722h));
+        rgb = saturate(rgb + light * (half(1.0h) + half(u.lightGain) * luma));
     }
-    float alpha = coverage;
+    half alpha = half(coverage);
     if (ring) {
-        float3 behind = original.sample(smp, sourcePixel / u.sourceSize).rgb;
+        half3 behind = original.sample(smp, sourcePixel / u.sourceSize).rgb;
         // The ring is darkest where the edge faces left or right (n.x^2) and absent on the horizontal edges.
         float sideways = mix(1.0f, shape.y * shape.y, u.outlineDirection);
-        float darkening = u.outline * sideways * saturate(1.0f - d / max(u.outlineReach, 1.0e-3f));
-        float3 darkened = saturate(behind - darkening);
-        rgb = (coverage > 0.0f) ? mix(darkened, rgb, coverage) : darkened;
+        half darkening = half(u.outline * sideways * saturate(1.0f - d / max(u.outlineReach, 1.0e-3f)));
+        half3 darkened = saturate(behind - darkening);
+        rgb = (coverage > 0.0f) ? mix(darkened, rgb, half(coverage)) : darkened;
         // Opaque where the ring is, fading over the last pixel; the colour there already equals the backdrop.
-        alpha = max(coverage, saturate(u.outlineReach + 1.0f - d));
+        alpha = max(alpha, half(saturate(u.outlineReach + 1.0f - d)));
     }
-    return float4(rgb * alpha, alpha);
+    return half4(rgb * alpha, alpha);
 }

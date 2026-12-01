@@ -164,11 +164,19 @@
 
         // MARK: Drawing
 
-        /// Encodes the blur (two passes) and the glass into `commandBuffer`. The blur plan is in pixels of the source.
+        /// Encodes the blur (separable Gaussian mixture or Dual Kawase pyramid) and the glass into `commandBuffer`.
         func encode(
             into commandBuffer: MTLCommandBuffer, source: MTLTexture, uniforms: ClearGlassUniforms, blur: BlurPlan,
             field: MTLTexture?, target: MTLTexture
         ) -> Bool {
+            if blur.strategy == .dualKawase {
+                let maxSigma = blur.sigmas.max() ?? 4.0
+                let levels = max(1, min(4, Int(log2(max(2.0, Double(maxSigma))).rounded())))
+                return encodeDualKawase(
+                    into: commandBuffer, source: source, uniforms: uniforms,
+                    levels: levels, field: field, target: target
+                )
+            }
             let sigmas = Array(blur.sigmas.prefix(3))
             let count = max(1, sigmas.count)
             let kernels = (sigmas.isEmpty ? [1] : sigmas).map { GaussianKernel(sigma: $0) }
@@ -290,6 +298,89 @@
             return true
         }
 
+        /// Encodes a Dual Kawase pyramid (`levels` downsample + `levels` upsample passes in `half4`) followed by the
+        /// clear-glass composite pass. Constant 5+8 bilinear fetches per level regardless of effective blur width.
+        private func encodeDualKawase(
+            into commandBuffer: MTLCommandBuffer, source: MTLTexture, uniforms: ClearGlassUniforms,
+            levels: Int, field: MTLTexture?, target: MTLTexture
+        ) -> Bool {
+            guard
+                let downState = pipeline(
+                    vertex: "clearGlassVertex", fragment: "clearGlassKawaseDownsample", formats: [.rgba16Float]),
+                let upState = pipeline(
+                    vertex: "clearGlassVertex", fragment: "clearGlassKawaseUpsample", formats: [.rgba16Float]),
+                let glassState = pipeline(
+                    vertex: "clearGlassVertex", fragment: "clearGlassFragment", formats: [target.pixelFormat],
+                    fieldTexture: field != nil, components: 1, chromatic: uniforms.chromatic != 0)
+            else { return false }
+
+            // Build pyramid dimensions down from source size (at least 2x2 at every level).
+            var downTextures: [MTLTexture] = []
+            var w = source.width
+            var h = source.height
+            for level in 0..<levels {
+                w = max(2, (w + 1) / 2)
+                h = max(2, (h + 1) / 2)
+                guard let tex = scratchTexture("kd\(level)", width: w, height: h) else { return false }
+                downTextures.append(tex)
+            }
+            var upTextures: [MTLTexture] = []
+            for level in (0..<levels).reversed() {
+                let tw = level == 0 ? source.width : downTextures[level - 1].width
+                let th = level == 0 ? source.height : downTextures[level - 1].height
+                guard let tex = scratchTexture("ku\(level)", width: tw, height: th) else { return false }
+                upTextures.append(tex)
+            }
+
+            func encodeKawasePass(state: MTLRenderPipelineState, input: MTLTexture, output: MTLTexture) -> Bool {
+                let pass = MTLRenderPassDescriptor()
+                pass.colorAttachments[0].texture = output
+                pass.colorAttachments[0].loadAction = .dontCare
+                pass.colorAttachments[0].storeAction = .store
+                guard let enc = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else { return false }
+                enc.setRenderPipelineState(state)
+                var outSize = SIMD2<Float>(Float(output.width), Float(output.height))
+                var halfPixel = SIMD2<Float>(0.5 / Float(input.width), 0.5 / Float(input.height))
+                enc.setFragmentTexture(input, index: 0)
+                unsafe enc.setVertexBytes(&outSize, length: MemoryLayout<SIMD2<Float>>.size, index: 0)
+                unsafe enc.setFragmentBytes(&outSize, length: MemoryLayout<SIMD2<Float>>.size, index: 0)
+                unsafe enc.setFragmentBytes(&halfPixel, length: MemoryLayout<SIMD2<Float>>.size, index: 1)
+                enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+                enc.endEncoding()
+                return true
+            }
+
+            var current: MTLTexture = source
+            for dst in downTextures {
+                guard encodeKawasePass(state: downState, input: current, output: dst) else { return false }
+                current = dst
+            }
+            for dst in upTextures {
+                guard encodeKawasePass(state: upState, input: current, output: dst) else { return false }
+                current = dst
+            }
+
+            let pass = MTLRenderPassDescriptor()
+            pass.colorAttachments[0].texture = target
+            pass.colorAttachments[0].loadAction = .clear
+            pass.colorAttachments[0].storeAction = .store
+            pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
+            guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else { return false }
+            encoder.setRenderPipelineState(glassState)
+            var viewSize = uniforms.viewSize
+            var mutable = uniforms
+            mutable.weightsEdge = SIMD4(1, 0, 0, 0)
+            mutable.weightsInner = SIMD4(1, 0, 0, 0)
+            encoder.setFragmentTexture(current, index: 0)
+            encoder.setFragmentTexture(source, index: 1)
+            if let field { encoder.setFragmentTexture(field, index: 2) }
+            unsafe encoder.setVertexBytes(&viewSize, length: MemoryLayout<SIMD2<Float>>.size, index: 0)
+            unsafe encoder.setFragmentBytes(&mutable, length: MemoryLayout<ClearGlassUniforms>.stride, index: 1)
+            encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+            encoder.endEncoding()
+            return true
+        }
+
         /// Renders into `target` and waits. For tests and for one-off captures; the view presents instead.
         func renderAndWait(
             source: MTLTexture, uniforms: ClearGlassUniforms, blur: BlurPlan, field: MTLTexture?, target: MTLTexture
@@ -305,11 +396,14 @@
         func makeCommandBuffer() -> MTLCommandBuffer? { queue.makeCommandBuffer() }
     }
 
-    /// The blur resolved to pixels of the source: the standard deviation of each Gaussian component (one to three).
+    /// The blur resolved to pixels of the source: the standard deviation of each Gaussian component (one to three),
+    /// plus the selected GPU blur strategy (`.gaussianMixture` or `.dualKawase`).
     struct BlurPlan: Equatable {
         var sigmas: [Float]
         /// How far beyond the glass's own pixels the glass can look, in pixels: the blur is computed that far out.
         var lookReach: Float = 0
+        /// GPU blur strategy.
+        var strategy: ClearGlassBlur.Strategy = .gaussianMixture
     }
 
     /// The layout of the shader's `BlurUniforms`.
