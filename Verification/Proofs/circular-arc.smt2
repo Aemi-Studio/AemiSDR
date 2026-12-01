@@ -2,7 +2,7 @@
 ; claim: nonnegative-amplitude real circular arc bounds, endpoints, monotonicity and sensitivity
 ; source: Sources/AemiFX/Effects/ClearGlass/ClearGlassConfiguration.swift#pull sha256:1154a41a1fa64b140a80eb9e5f2609b73a1a73f35c31acf6113f692b1d870bf6
 ; source: Sources/AemiFX/Effects/ClearGlass/ClearGlassConfiguration.swift#uniforms sha256:6341e5144ff0d45386be4eba7b426aad1339077c583626791a4f00cf80b881b0
-; source: Sources/AemiFX/Shaders/ClearGlass.metal#clearGlassFragment sha256:f11756ef2e1646d774d5d3495033d85ce5ba662e8d0e2372b35470f4abcd82ef
+; source: Sources/AemiFX/Shaders/ClearGlass.metal#clearGlassFragment sha256:4871409f0fc00b86b74619999d3f96bc4d0cbed50a4388447fcc7066b15954c6
 ; expect: unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat unsat unsat unsat unsat sat sat unsat
 ; query: arc-radicand-bounds
 (set-option :timeout 10000)
