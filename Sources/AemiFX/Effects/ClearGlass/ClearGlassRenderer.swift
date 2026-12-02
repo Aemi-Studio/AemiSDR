@@ -305,6 +305,8 @@
             levels: Int, field: MTLTexture?, target: MTLTexture
         ) -> Bool {
             guard
+                let karisDownState = pipeline(
+                    vertex: "clearGlassVertex", fragment: "clearGlassKarisDownsample", formats: [.rgba16Float]),
                 let downState = pipeline(
                     vertex: "clearGlassVertex", fragment: "clearGlassKawaseDownsample", formats: [.rgba16Float]),
                 let upState = pipeline(
@@ -351,8 +353,11 @@
             }
 
             var current: MTLTexture = source
-            for dst in downTextures {
-                guard encodeKawasePass(state: downState, input: current, output: dst) else { return false }
+            for (index, dst) in downTextures.enumerated() {
+                // Jimenez (SIGGRAPH 2014) §3: Karis luma-average on mip0->mip1 eliminates specular fireflies;
+                // subsequent mips use fast 5-tap Dual Kawase linear average.
+                let state = index == 0 ? karisDownState : downState
+                guard encodeKawasePass(state: state, input: current, output: dst) else { return false }
                 current = dst
             }
             for dst in upTextures {

@@ -169,6 +169,47 @@ struct BlurOut {
     half4 c [[color(2), function_constant(hasThird)]];
 };
 
+/// Jimenez (SIGGRAPH 2014) 13-tap overlapping box downsample with Karis luma-average on mip-0.
+/// Eliminates single-pixel HDR/bright-highlight fireflies & shimmering during 120 Hz scrolling under
+/// translucent glass while preserving exact uniform-field energy in native `half4` arithmetic.
+fragment half4 clearGlassKarisDownsample(
+    VertexOut in [[stage_in]], texture2d<half> source [[texture(0)]], constant float2 &targetSize [[buffer(0)]],
+    constant float2 &halfPixel [[buffer(1)]]
+) {
+    constexpr sampler smp(filter::linear, address::clamp_to_edge);
+    float2 uv = in.pixel / targetSize;
+    float2 d = halfPixel * 2.0f;
+
+    half4 a = source.sample(smp, uv + float2(-d.x, d.y));
+    half4 b = source.sample(smp, uv + float2(0.0f, d.y));
+    half4 c = source.sample(smp, uv + float2(d.x, d.y));
+    half4 d0 = source.sample(smp, uv + float2(-d.x, 0.0f));
+    half4 e = source.sample(smp, uv);
+    half4 f = source.sample(smp, uv + float2(d.x, 0.0f));
+    half4 g = source.sample(smp, uv + float2(-d.x, -d.y));
+    half4 h = source.sample(smp, uv + float2(0.0f, -d.y));
+    half4 i = source.sample(smp, uv + float2(d.x, -d.y));
+
+    half4 j = source.sample(smp, uv + float2(-halfPixel.x, halfPixel.y));
+    half4 k = source.sample(smp, uv + float2(halfPixel.x, halfPixel.y));
+    half4 l = source.sample(smp, uv + float2(-halfPixel.x, -halfPixel.y));
+    half4 m = source.sample(smp, uv + float2(halfPixel.x, -halfPixel.y));
+
+    half4 g0 = (j + k + l + m) * half(0.25h);
+    half4 g1 = (a + b + d0 + e) * half(0.25h);
+    half4 g2 = (b + c + e + f) * half(0.25h);
+    half4 g3 = (d0 + e + g + h) * half(0.25h);
+    half4 g4 = (e + f + h + i) * half(0.25h);
+
+    constexpr half3 lumaW = half3(0.2126h, 0.7152h, 0.0722h);
+    half w0 = half(0.5h) / (half(1.0h) + max(dot(g0.rgb, lumaW), half(0.0h)));
+    half w1 = half(0.125h) / (half(1.0h) + max(dot(g1.rgb, lumaW), half(0.0h)));
+    half w2 = half(0.125h) / (half(1.0h) + max(dot(g2.rgb, lumaW), half(0.0h)));
+    half w3 = half(0.125h) / (half(1.0h) + max(dot(g3.rgb, lumaW), half(0.0h)));
+    half w4 = half(0.125h) / (half(1.0h) + max(dot(g4.rgb, lumaW), half(0.0h)));
+    return (g0 * w0 + g1 * w1 + g2 * w2 + g3 * w3 + g4 * w4) / (w0 + w1 + w2 + w3 + w4);
+}
+
 /// Dual Kawase downsample (SIGGRAPH 2015, Marius Bjørge): 5 bilinear taps on a half-resolution target.
 /// Gives an isotropic, alias-free wide-radius blur pyramid with constant 5+8=13 fetches per level regardless of sigma.
 fragment half4 clearGlassKawaseDownsample(
