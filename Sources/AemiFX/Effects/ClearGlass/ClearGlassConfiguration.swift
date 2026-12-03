@@ -400,8 +400,22 @@ extension ClearGlassConfiguration {
 #if canImport(Metal)
     extension ClearGlassConfiguration {
         /// The blur in pixels of a source drawn at `scale` pixels per point.
-        func blurPlan(scale: CGFloat) -> BlurPlan {
-            BlurPlan(sigmas: blur.activeComponents.map { Float($0.radius * scale) }, strategy: blur.strategy)
+        /// When `adaptiveThermal` is `true` (used by live interactive views), automatically switches
+        /// `.gaussianMixture` to `.dualKawase` (3.63× faster GPU blur + Jimenez Karis downsample)
+        /// whenever Low Power Mode is active or `ProcessInfo.thermalState` reaches `.serious`/`.critical`.
+        func blurPlan(scale: CGFloat, adaptiveThermal: Bool = false) -> BlurPlan {
+            var effectiveStrategy = blur.strategy
+            if adaptiveThermal, effectiveStrategy == .gaussianMixture {
+                let process = ProcessInfo.processInfo
+                let thermal = process.thermalState
+                if process.isLowPowerModeEnabled || thermal == .serious || thermal == .critical {
+                    effectiveStrategy = .dualKawase
+                }
+            }
+            return BlurPlan(
+                sigmas: blur.activeComponents.map { Float($0.radius * scale) },
+                strategy: effectiveStrategy
+            )
         }
     }
 #endif

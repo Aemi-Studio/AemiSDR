@@ -143,7 +143,7 @@
                 sourceSize: CGSize(width: source.texture.width, height: source.texture.height))
             guard let drawable = metalLayer.nextDrawable(), let buffer = renderer.makeCommandBuffer() else { return }
             let (sdf, exact) = distanceField(renderer: renderer, outer: outer.size, margin: margin, scale: scale)
-            var plan = configuration.blurPlan(scale: scale)
+            var plan = configuration.blurPlan(scale: scale, adaptiveThermal: true)
             plan.lookReach = configuration.lookReach(size: bounds.size, scale: scale, field: exact)
             let read = source.beginRead()
             guard
