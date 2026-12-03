@@ -349,6 +349,16 @@ inline half3 lookThrough(
     return sum;
 }
 
+/// Interleaved gradient noise (Jimenez, SIGGRAPH 2014) mapped to a zero-mean triangular-PDF dither
+/// (Georgiev & Fajardo, SIGGRAPH 2016) at the 8-bit quantization floor (±0.5 / 255) to eliminate
+/// smooth gradient banding on translucent glass without measurably shifting oracle pixel means.
+inline half triangularDither8Bit(float2 pixel) {
+    float n1 = fract(52.9829189f * fract(dot(pixel, float2(0.06711056f, 0.00583715f))));
+    float n2 = fract(52.9829189f * fract(dot(pixel + float2(1.0f, 1.0f), float2(0.06711056f, 0.00583715f))));
+    // Triangular distribution in [-0.5, +0.5] scaled to 1 LSB of 8-bit sRGB (1/255).
+    return half((n1 - n2) * (0.5f / 255.0f));
+}
+
 fragment half4 clearGlassFragment(
     VertexOut in [[stage_in]], texture2d<half> blurred [[texture(0)]], texture2d<half> original [[texture(1)]],
     texture2d<float> field [[texture(2)]], texture2d<half> blurredB [[texture(3)]], texture2d<half> blurredC [[texture(4)]],
@@ -413,6 +423,13 @@ fragment half4 clearGlassFragment(
         rgb = (coverage > 0.0f) ? mix(darkened, rgb, half(coverage)) : darkened;
         // Opaque where the ring is, fading over the last pixel; the colour there already equals the backdrop.
         alpha = max(alpha, half(saturate(u.outlineReach + 1.0f - d)));
+    }
+    // Apply zero-bias triangular-PDF dither strictly in the interior (0, 1) when smooth glass
+    // tone-lift or rim-light gradients are active, preserving bit-exact impulse energy in blur-only mode.
+    if (u.lift > 0.0f || u.lightEdge > 0.0f || u.lightTail > 0.0f) {
+        half dither = triangularDither8Bit(in.pixel);
+        half3 interior = step(half3(0.5h / 255.0h), rgb) * step(rgb, half3(254.5h / 255.0h));
+        rgb = saturate(rgb + dither * interior);
     }
     return half4(rgb * alpha, alpha);
 }
