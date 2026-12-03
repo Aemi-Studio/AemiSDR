@@ -241,32 +241,18 @@
                 }
             }
 
-            let first = MTLRenderPassDescriptor()
-            for (index, texture) in horizontal.enumerated() {
-                first.colorAttachments[index].texture = texture
-                first.colorAttachments[index].loadAction = .clear
-                first.colorAttachments[index].storeAction = .store
-            }
-            guard let horizontalEncoder = commandBuffer.makeRenderCommandEncoder(descriptor: first) else {
+            guard let horizontalEncoder = Self.encoder(commandBuffer, into: horizontal, state: horizontalState) else {
                 return false
             }
-            horizontalEncoder.setRenderPipelineState(horizontalState)
             horizontalEncoder.setScissorRect(wide)
             horizontalEncoder.setFragmentTexture(source, index: 0)
             bindBlur(horizontalEncoder, step: SIMD2(1 / sourceSize.x, 0))
             horizontalEncoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
             horizontalEncoder.endEncoding()
 
-            let second = MTLRenderPassDescriptor()
-            for (index, texture) in vertical.enumerated() {
-                second.colorAttachments[index].texture = texture
-                second.colorAttachments[index].loadAction = .clear
-                second.colorAttachments[index].storeAction = .store
-            }
-            guard let verticalEncoder = commandBuffer.makeRenderCommandEncoder(descriptor: second) else {
+            guard let verticalEncoder = Self.encoder(commandBuffer, into: vertical, state: verticalState) else {
                 return false
             }
-            verticalEncoder.setRenderPipelineState(verticalState)
             verticalEncoder.setScissorRect(exact)
             for (index, texture) in horizontal.enumerated() {
                 verticalEncoder.setFragmentTexture(texture, index: index)
@@ -275,27 +261,9 @@
             verticalEncoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
             verticalEncoder.endEncoding()
 
-            let pass = MTLRenderPassDescriptor()
-            pass.colorAttachments[0].texture = target
-            pass.colorAttachments[0].loadAction = .clear
-            pass.colorAttachments[0].storeAction = .store
-            pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
-            guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else { return false }
-            encoder.setRenderPipelineState(glassState)
-            var viewSize = uniforms.viewSize
-            var mutable = uniforms
-            let blurred = vertical
-            encoder.setFragmentTexture(blurred[0], index: 0)
-            encoder.setFragmentTexture(source, index: 1)
-            if let field { encoder.setFragmentTexture(field, index: 2) }
-            if blurred.count > 1 { encoder.setFragmentTexture(blurred[1], index: 3) }
-            if blurred.count > 2 { encoder.setFragmentTexture(blurred[2], index: 4) }
-            // Each value is copied into the command stream during the call.
-            unsafe encoder.setVertexBytes(&viewSize, length: MemoryLayout<SIMD2<Float>>.size, index: 0)
-            unsafe encoder.setFragmentBytes(&mutable, length: MemoryLayout<ClearGlassUniforms>.stride, index: 1)
-            encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
-            encoder.endEncoding()
-            return true
+            return Self.encodeGlass(
+                into: commandBuffer, state: glassState, blurred: vertical, source: source, field: field,
+                uniforms: uniforms, target: target)
         }
 
         /// Encodes a Dual Kawase pyramid (`levels` downsample + `levels` upsample passes in `half4`) followed by the
@@ -335,12 +303,10 @@
             }
 
             func encodeKawasePass(state: MTLRenderPipelineState, input: MTLTexture, output: MTLTexture) -> Bool {
-                let pass = MTLRenderPassDescriptor()
-                pass.colorAttachments[0].texture = output
-                pass.colorAttachments[0].loadAction = .dontCare
-                pass.colorAttachments[0].storeAction = .store
-                guard let enc = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else { return false }
-                enc.setRenderPipelineState(state)
+                // Every pixel of `output` is drawn, so what it held does not matter.
+                guard let enc = Self.encoder(commandBuffer, into: [output], load: .dontCare, state: state) else {
+                    return false
+                }
                 var outSize = SIMD2<Float>(Float(output.width), Float(output.height))
                 var halfPixel = SIMD2<Float>(0.5 / Float(input.width), 0.5 / Float(input.height))
                 enc.setFragmentTexture(input, index: 0)
@@ -365,20 +331,32 @@
                 current = dst
             }
 
-            let pass = MTLRenderPassDescriptor()
-            pass.colorAttachments[0].texture = target
-            pass.colorAttachments[0].loadAction = .clear
-            pass.colorAttachments[0].storeAction = .store
-            pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
-            guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else { return false }
-            encoder.setRenderPipelineState(glassState)
+            // One blurred level, so all of the weight on it.
+            var single = uniforms
+            single.weightsEdge = SIMD4(1, 0, 0, 0)
+            single.weightsInner = SIMD4(1, 0, 0, 0)
+            return Self.encodeGlass(
+                into: commandBuffer, state: glassState, blurred: [current], source: source, field: field,
+                uniforms: single, target: target)
+        }
+
+        /// The clear-glass composite into `target`: `blurred[0]` at fragment texture 0, `source` at 1, `field` (if
+        /// any) at 2, and `blurred[1]` and `blurred[2]` (if there) at 3 and 4.
+        private static func encodeGlass(
+            into commandBuffer: MTLCommandBuffer, state: MTLRenderPipelineState, blurred: [MTLTexture],
+            source: MTLTexture, field: MTLTexture?, uniforms: ClearGlassUniforms, target: MTLTexture
+        ) -> Bool {
+            guard let encoder = encoder(commandBuffer, into: [target], clear: .transparent, state: state) else {
+                return false
+            }
             var viewSize = uniforms.viewSize
             var mutable = uniforms
-            mutable.weightsEdge = SIMD4(1, 0, 0, 0)
-            mutable.weightsInner = SIMD4(1, 0, 0, 0)
-            encoder.setFragmentTexture(current, index: 0)
+            encoder.setFragmentTexture(blurred[0], index: 0)
             encoder.setFragmentTexture(source, index: 1)
             if let field { encoder.setFragmentTexture(field, index: 2) }
+            if blurred.count > 1 { encoder.setFragmentTexture(blurred[1], index: 3) }
+            if blurred.count > 2 { encoder.setFragmentTexture(blurred[2], index: 4) }
+            // Each value is copied into the command stream during the call.
             unsafe encoder.setVertexBytes(&viewSize, length: MemoryLayout<SIMD2<Float>>.size, index: 0)
             unsafe encoder.setFragmentBytes(&mutable, length: MemoryLayout<ClearGlassUniforms>.stride, index: 1)
             encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
@@ -399,6 +377,32 @@
         }
 
         func makeCommandBuffer() -> MTLCommandBuffer? { queue.makeCommandBuffer() }
+
+        /// An encoder drawing with `state` into `targets`, color attachments 0, 1, … in order, each loaded as `load`
+        /// says (cleared to `clear`, Metal's opaque black unless given) and stored.
+        private static func encoder(
+            _ commandBuffer: MTLCommandBuffer,
+            into targets: [MTLTexture],
+            load: MTLLoadAction = .clear,
+            clear: MTLClearColor? = nil,
+            state: MTLRenderPipelineState
+        ) -> MTLRenderCommandEncoder? {
+            let pass = MTLRenderPassDescriptor()
+            for (index, texture) in targets.enumerated() {
+                pass.colorAttachments[index].texture = texture
+                pass.colorAttachments[index].loadAction = load
+                pass.colorAttachments[index].storeAction = .store
+                if let clear { pass.colorAttachments[index].clearColor = clear }
+            }
+            guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else { return nil }
+            encoder.setRenderPipelineState(state)
+            return encoder
+        }
+    }
+
+    extension MTLClearColor {
+        /// Transparent black, which the glass composites over.
+        fileprivate static let transparent = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
     }
 
     /// The blur resolved to pixels of the source: the standard deviation of each Gaussian component (one to three),
