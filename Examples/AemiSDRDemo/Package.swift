@@ -10,14 +10,14 @@ let package = Package(
     ],
     dependencies: [
         // The demo exercises this checkout, not an unrelated published revision.
-        .package(path: "../.."),
+        .package(path: "../..")
     ],
     targets: [
         .executableTarget(
             name: "AemiSDRDemo",
             dependencies: [
-                .product(name: "AemiSDR", package: "AemiSDR"),
+                .product(name: "AemiSDR", package: "AemiFX")
             ]
-        ),
+        )
     ]
 )
