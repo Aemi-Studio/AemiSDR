@@ -1,12 +1,12 @@
 {
-  "originHash" : "3b4943e61eec80d2e08f2ede93fc8a0b4a9502254cb16cd2a321cbaa28eda2d5",
+  "originHash" : "356ae0317da26147e1737fb07d1bf8ff3d8a4939ecda329daffd051931253303",
   "pins" : [
     {
       "identity" : "abysm",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/Abysm.git",
       "state" : {
-        "revision" : "dd3931bd6b23a86913dd8aec58c6789c9de08bfc"
+        "revision" : "588b8fa2ebc6ee019a7bb6b12da21d4db2c7985f"
       }
     },
     {
@@ -14,7 +14,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/Aemi.git",
       "state" : {
-        "revision" : "34bbf711cffc6ad0bcb3c0338eb666436ffb357f"
+        "revision" : "c9d567f6784b644631f69ca8625b137dadc64e9d"
       }
     },
     {

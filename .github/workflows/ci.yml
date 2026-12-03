@@ -17,14 +17,14 @@ permissions:
 jobs:
   ci:
     name: Checks
-    uses: g-cqd/swift-ci/.github/workflows/swift-ci.yml@dd7a22d4eb7dd8037e6737b7ca2d7c9fc5f1d3a4 # swift-ci dd7a22d
+    uses: g-cqd/swift-ci/.github/workflows/swift-ci.yml@676ac24751e1eb31bd39ba9feb239267815498aa # swift-ci 676ac24
     permissions:
       contents: read
       actions: write # a save prunes the caches it replaces
 
   scan:
     name: Code Scanning
-    uses: g-cqd/swift-ci/.github/workflows/code-scanning.yml@dd7a22d4eb7dd8037e6737b7ca2d7c9fc5f1d3a4 # swift-ci dd7a22d
+    uses: g-cqd/swift-ci/.github/workflows/code-scanning.yml@676ac24751e1eb31bd39ba9feb239267815498aa # swift-ci 676ac24
     permissions:
       contents: read
       security-events: write

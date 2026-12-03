@@ -1,12 +1,12 @@
 {
-  "originHash" : "6fd4393ea5a39fa58d2ee0da98505263a0d4acbde8756376f953ba4d330d12da",
+  "originHash" : "fe9c96e0604e8fb0958f59ab733d78d39398133d75918cf5348d31b689a477bd",
   "pins" : [
     {
       "identity" : "abysm",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/Abysm.git",
       "state" : {
-        "revision" : "dd3931bd6b23a86913dd8aec58c6789c9de08bfc"
+        "revision" : "588b8fa2ebc6ee019a7bb6b12da21d4db2c7985f"
       }
     },
     {

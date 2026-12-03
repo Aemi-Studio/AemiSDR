@@ -28,7 +28,7 @@ private let package = Package(
     dependencies: [
         .package(
             url: "https://github.com/g-cqd/Aemi.git",
-            revision: "34bbf711cffc6ad0bcb3c0338eb666436ffb357f"
+            revision: "c9d567f6784b644631f69ca8625b137dadc64e9d"
         ),
         .package(
             url: "https://github.com/g-cqd/Obfuscation.git",
@@ -36,7 +36,7 @@ private let package = Package(
         ),
         .package(
             url: "https://github.com/g-cqd/Abysm.git",
-            revision: "dd3931bd6b23a86913dd8aec58c6789c9de08bfc"
+            revision: "588b8fa2ebc6ee019a7bb6b12da21d4db2c7985f"
         ),
     ],
     targets: [
