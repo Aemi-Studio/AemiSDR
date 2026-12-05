@@ -6,7 +6,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/Abysm.git",
       "state" : {
-        "revision" : "783627f6c23209d2f501af2adc8c50f978d11889"
+        "revision" : "1d77a6ac19671b6b1d29cf335a7d6cc3c07f5855"
       }
     },
     {
@@ -14,7 +14,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/Obfuscation.git",
       "state" : {
-        "revision" : "99b21d02fefd651485d89117e9a52e840a05e05d"
+        "revision" : "cae0d1dffde321b945399930abf1e748b86e3780"
       }
     },
     {
