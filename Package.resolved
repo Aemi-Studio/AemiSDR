@@ -1,12 +1,13 @@
 {
-  "originHash" : "3dcf7f3b1b32ea5dd76e92dee72b2a4d6f5e878ec7a441f272c918460837e477",
+  "originHash" : "27200314bc5e444060296d77d1043534c308b6f355484b18d138b91df11636c6",
   "pins" : [
     {
       "identity" : "abysm",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/Abysm.git",
       "state" : {
-        "revision" : "9e9d9e6ef75bc2760116875d117ac81eaa9bd83d"
+        "revision" : "2901d6c3acb6bab33deef82de5915582ae36de57",
+        "version" : "0.1.0"
       }
     },
     {
@@ -14,7 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/Aemi.git",
       "state" : {
-        "revision" : "716ab57e9e4693ff009487351f737a7d422c6660"
+        "revision" : "716ab57e9e4693ff009487351f737a7d422c6660",
+        "version" : "0.1.0"
       }
     },
     {
@@ -22,7 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/Obfuscation.git",
       "state" : {
-        "revision" : "2e3cc5193d48b2c526ca6d586f9d41e15b702302"
+        "revision" : "2e3cc5193d48b2c526ca6d586f9d41e15b702302",
+        "version" : "0.1.0"
       }
     },
     {
