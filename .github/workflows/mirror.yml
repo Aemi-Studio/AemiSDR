@@ -36,4 +36,4 @@ jobs:
           chmod 600 ~/.ssh/mirror_key
           ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
           GIT_SSH_COMMAND="ssh -i ~/.ssh/mirror_key -o IdentitiesOnly=yes" \
-            git push --force git@github.com:Aemi-Studio/AemiSDR.git refs/heads/main:refs/heads/main --tags
+            git push --force git@github.com:Aemi-Studio/AemiSDR.git refs/remotes/origin/main:refs/heads/main --tags
