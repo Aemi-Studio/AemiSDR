@@ -1,13 +1,13 @@
 {
-  "originHash" : "7fe4fcd602cc97dc0179093ce513ef003bfdc7a764bdc21638cacfb1e468566e",
+  "originHash" : "28a1170a9474f0709c3c6c93f7d53b5a84cb6b837889355e3a2cf5188d954306",
   "pins" : [
     {
       "identity" : "abysm",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/Abysm.git",
       "state" : {
-        "revision" : "4d7c546925e2a0928af775c6b761188651bb6785",
-        "version" : "0.1.1"
+        "revision" : "89803faeedd538aa46e810b02821d126f4cf0d15",
+        "version" : "0.1.2"
       }
     },
     {
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/Aemi.git",
       "state" : {
-        "revision" : "426f69033f6ca582aa555546da8a8a4bc8d7a002",
-        "version" : "0.1.5"
+        "revision" : "e9da48d3d816d372d44ec8d3e27480f9d29c90c2",
+        "version" : "0.1.8"
       }
     },
     {
@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/Obfuscation.git",
       "state" : {
-        "revision" : "0dcb369834be251421e8c17bbbf586f20a9f959d",
-        "version" : "0.1.1"
+        "revision" : "81ce744f94de39e5d1713f22d684416cd90ebb09",
+        "version" : "0.1.2"
       }
     },
     {
@@ -78,8 +78,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-system.git",
       "state" : {
-        "revision" : "640e5755b5826f4437eaeedd366fd776737db62c",
-        "version" : "1.9.0"
+        "revision" : "97add3185a407c9c2a8b5a09578c49bda2706dba",
+        "version" : "1.9.1"
       }
     }
   ],
