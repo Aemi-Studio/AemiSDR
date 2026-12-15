@@ -18,7 +18,8 @@
       "title": "Setup \u00b7 Metal Toolchain & Z3",
       "run": "xcodebuild -downloadComponent MetalToolchain && brew install z3",
       "before": [
-        "macos-debug"
+        "macos-debug",
+        "macos-release"
       ]
     },
     {
