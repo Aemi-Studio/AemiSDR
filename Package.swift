@@ -30,7 +30,7 @@ private let package = Package(
     dependencies: [
         .package(
             url: "https://github.com/g-cqd/Aemi.git",
-            from: "0.1.10"
+            from: "0.1.12"
         ),
         .package(
             url: "https://github.com/g-cqd/Obfuscation.git",
@@ -38,7 +38,7 @@ private let package = Package(
         ),
         .package(
             url: "https://github.com/g-cqd/Abysm.git",
-            from: "0.1.2"
+            from: "0.1.3"
         ),
     ],
     targets: [

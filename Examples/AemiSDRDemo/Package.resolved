@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/Abysm.git",
       "state" : {
-        "revision" : "89803faeedd538aa46e810b02821d126f4cf0d15",
-        "version" : "0.1.2"
+        "revision" : "46596b4bc43574141828800d4c5803fd09b2fb16",
+        "version" : "0.1.3"
       }
     },
     {
