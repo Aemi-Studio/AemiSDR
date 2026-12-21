@@ -19,7 +19,9 @@
       "run": "xcodebuild -downloadComponent MetalToolchain && brew install z3",
       "before": [
         "macos-debug",
-        "macos-release"
+        "macos-release",
+        "macos-address",
+        "macos-thread"
       ]
     },
     {
