@@ -1,6 +1,6 @@
 #if os(iOS)
     import Metal
-    import Synchronization
+    import AemiKernel
     import Testing
     import UIKit
 
@@ -107,7 +107,7 @@
     }
 
     private final class ReleaseCounter: Sendable {
-        private let count = Mutex(0)
+        private let count = Lock(0)
         var value: Int { count.withLock { $0 } }
         func increment() { count.withLock { $0 += 1 } }
     }

@@ -1,6 +1,6 @@
 #if os(iOS)
     import Metal
-    import Synchronization
+    import AemiKernel
 
     /// One source reservation. The view owns it while it may redraw; each submitted GPU read owns another hold.
     /// Immutable texture/closure metadata may cross threads; pixel access is synchronized by the bridge and GPU.
@@ -20,9 +20,9 @@
 
     /// A GPU submission's hold, independently and idempotently completed from any thread.
     final class TextureReadLease: Sendable {
-        private let source: Mutex<TextureSourceLease?>
+        private let source: Lock<TextureSourceLease?>
 
-        init(source: TextureSourceLease) { self.source = Mutex(source) }
+        init(source: TextureSourceLease) { self.source = Lock(source) }
 
         func finish() {
             let released = source.withLock { stored in

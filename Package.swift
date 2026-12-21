@@ -30,7 +30,7 @@ private let package = Package(
     dependencies: [
         .package(
             url: "https://github.com/g-cqd/Aemi.git",
-            from: "0.1.13"
+            from: "0.1.14"
         ),
         .package(
             url: "https://github.com/g-cqd/Obfuscation.git",
@@ -46,6 +46,7 @@ private let package = Package(
         .target(
             name: "AemiFX",
             dependencies: [
+                .product(name: "AemiKernel", package: "Aemi"),
                 .product(name: "Obfuscation", package: "Obfuscation"),
                 .product(name: "Abysm", package: "Abysm"),
             ],
@@ -101,7 +102,11 @@ private let package = Package(
         // Tests
         .testTarget(
             name: "AemiFXTests",
-            dependencies: ["AemiFX", "AemiSDR", .product(name: "AemiTestKit", package: "Aemi")],
+            dependencies: [
+                "AemiFX", "AemiSDR",
+                .product(name: "AemiKernel", package: "Aemi"),
+                .product(name: "AemiTestKit", package: "Aemi"),
+            ],
             swiftSettings: swiftSettings
         ),
     ]
