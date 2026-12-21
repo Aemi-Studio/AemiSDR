@@ -56,5 +56,11 @@
         "macos-thread"
       ]
     }
-  ]
+  ],
+  "hooks": {
+    "prePush": [
+      "quality",
+      "debug"
+    ]
+  }
 }
