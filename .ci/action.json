@@ -1,6 +1,10 @@
 {
   "project": {
-    "linux": false
+    "linux": false,
+    "schemes": [
+      "AemiFX",
+      "AemiSDR"
+    ]
   },
   "swift": {
     "versions": [
@@ -12,23 +16,45 @@
     ],
     "xcode": "26.6"
   },
+  "checks": {
+    "platforms": [
+      "push",
+      "pull-request",
+      "merge-queue",
+      "nightly",
+      "tag",
+      "dispatch"
+    ]
+  },
+  "platforms": [
+    {
+      "name": "iOS",
+      "destination": "generic/platform=iOS Simulator"
+    }
+  ],
   "commands": [
     {
-      "id": "renderer-toolchain",
-      "title": "Setup \u00b7 Metal Toolchain & Z3",
-      "run": "xcodebuild -downloadComponent MetalToolchain && brew install z3",
+      "id": "metal-toolchain",
+      "title": "Setup · Metal Toolchain",
+      "run": "xcodebuild -downloadComponent MetalToolchain",
+      "before": [
+        "macos-debug",
+        "macos-release",
+        "macos-address",
+        "macos-thread",
+        "platforms"
+      ]
+    },
+    {
+      "id": "z3-solver",
+      "title": "Setup · Z3 Solver",
+      "run": "brew install z3",
       "before": [
         "macos-debug",
         "macos-release",
         "macos-address",
         "macos-thread"
       ]
-    },
-    {
-      "id": "ios-renderer",
-      "title": "Compatibility \u00b7 iOS Simulator Renderer",
-      "run": "unset TOOLCHAINS; mv AemiSDR.xcworkspace \"$RUNNER_TEMP/AemiSDR-navigation.xcworkspace\"; xcodebuild -skipMacroValidation -skipPackagePluginValidation -scheme AemiSDR -destination 'generic/platform=iOS Simulator' -derivedDataPath \"$RUNNER_TEMP/AemiSDR\" CODE_SIGNING_ALLOWED=NO build; status=$?; mv \"$RUNNER_TEMP/AemiSDR-navigation.xcworkspace\" AemiSDR.xcworkspace; exit $status",
-      "after": "macos-debug"
     }
   ]
 }
